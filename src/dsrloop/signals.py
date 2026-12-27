@@ -31,25 +31,20 @@ def build_signals(r: np.ndarray, n_signals: int) -> np.ndarray:
 
     lags, moms = signal_spec(n_signals)
 
+    days = np.arange(BURN, BURN + T)
+    # Previous 120-day volatility, the same for every signal on a given day
+    vol = np.array([r[idx - 120:idx].std() for idx in days])
+
     # Daily lags (scaled by recent vol)
     for i, lag in enumerate(lags):
-        for t in range(T):
-            idx = t + BURN
-            # Use return from lag days ago
-            raw = r[idx - lag]
-            # Scale by previous 120-day volatility
-            vol = r[idx - 120:idx].std()
-            signals[i, t] = raw / vol if vol > 0 else 0.0
+        # Use return from lag days ago
+        signals[i] = np.divide(r[days - lag], vol, out=np.zeros(T), where=vol > 0)
 
     # Momentum signals
-    offset = len(lags)
     for j, L in enumerate(moms):
-        for t in range(T):
-            idx = t + BURN
-            # Cumulative return over last L days, scaled by sqrt(L) * vol
-            cum = r[idx - L:idx].sum()
-            vol = r[idx - 120:idx].std()
-            signals[offset + j, t] = cum / (vol * np.sqrt(L)) if vol > 0 else 0.0
+        # Cumulative return over last L days, scaled by sqrt(L) * vol
+        cum = np.array([r[idx - L:idx].sum() for idx in days])
+        signals[len(lags) + j] = np.divide(cum, vol * np.sqrt(L), out=np.zeros(T), where=vol > 0)
 
     return signals
 
