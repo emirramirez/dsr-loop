@@ -1,5 +1,15 @@
 # Deflated Sharpe Ratio under Refine-the-Winner Search
 
+## Summary
+Searching many strategies and keeping the best one can make pure noise look like skill. The Deflated Sharpe Ratio (DSR) is meant to correct for that. This project simulates two kinds of search, independent random draws and a loop that keeps refining the current winner, and measures how often the selected strategy passes DSR > 0.95 with and without a real edge.
+
+- **Refining the winner gave no reliable advantage.** With cutoffs set so that every search passes the same share of pure noise, the loop never reliably found more real edges than independent search with a noise-based variance.
+- **The loop can break the standard DSR.** It certified pure noise up to 48.6% of the time, depending on the step size, the number of signals and the number of trials.
+- **Using the pure-noise variance only partly fixes the loop.** False passes stay below 5% with 4 or 12 signals, but reach 32.4% with 40. With independent search they are at most 0.2% in every case.
+- **A 0.95 cutoff does not mean 5% false passes.** The right cutoff depends on the search, and finding it means replaying the whole search on noise.
+
+These results come from simulated returns, one family of strategies, one simple loop and one kind of edge (a constant drift).
+
 ## Research Question
 When a refine-the-winner loop selects a strategy, how often does the standard Deflated Sharpe Ratio (DSR) certify a zero-edge strategy as significant, and does a simple noise-variance correction restore proper calibration?
 
