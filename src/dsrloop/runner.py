@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from scipy.stats import binomtest
-from .market import pure_noise
+from .market import planted_edge, pure_noise
 from .search import independent_search, loop_search
 from .verdicts import standard_dsr, noise_dsr
 
@@ -23,8 +23,9 @@ def estimate_noise_var(n_signals: int, n_est: int = 30) -> float:
         vars_.append(np.var(log.sharpes, ddof=1))
     return float(np.mean(vars_))
 
-def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: float) -> dict:
-    r = pure_noise(rep)
+def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: float,
+             planted_sharpe: float = 0.0) -> dict:
+    r = planted_edge(planted_sharpe, rep) if planted_sharpe else pure_noise(rep)
     log_ind = independent_search(r, n_signals, n_trials, rep)
     log_loop = loop_search(r, n_signals, n_trials, step, rep)
 

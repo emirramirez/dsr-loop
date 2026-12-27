@@ -1,3 +1,4 @@
+import itertools
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
@@ -12,7 +13,15 @@ SERIES = {
     "loop_noise": ("Loop, noise-variance DSR", "#00b894", "^", 0.08),
 }
 
-def main():
+def style_axes(ax):
+    ax.tick_params(colors=MUTED, length=0)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+
+def false_pass_figure():
     df = pd.read_csv("results/summary/false_pass_rates.csv")
     out = Path("results/figures/false_pass_rates.png")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -39,12 +48,7 @@ def main():
         ax.set_xticks(range(len(trials)), [str(n) for n in trials])
         ax.set_xlim(-0.4, len(trials) - 0.6)
         ax.set_xlabel("Number of trials", color=MUTED)
-        ax.tick_params(colors=MUTED, length=0)
-        ax.grid(axis="y", color=GRID, linewidth=0.8)
-        ax.set_axisbelow(True)
-        for side in ("top", "right", "left"):
-            ax.spines[side].set_visible(False)
-        ax.spines["bottom"].set_color(GRID)
+        style_axes(ax)
 
     # Leave a little room below zero so markers at a 0% rate aren't cut off
     top = axes[0, 0].get_ylim()[1]
@@ -58,6 +62,51 @@ def main():
     fig.tight_layout(rect=(0, 0.11, 1, 1))
     fig.savefig(out, dpi=150)
     print(f"Saved {out}")
+
+def power_figure():
+    """Pass rate against planted Sharpe; Sharpe 0 is the false-pass rate from the pure-noise grid."""
+    null = pd.read_csv("results/summary/false_pass_rates.csv").rename(columns={"false_pass_rate": "power"})
+    df = pd.concat([null.assign(planted_sharpe=0.0), pd.read_csv("results/summary/power.csv")])
+    out = Path("results/figures/power.png")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    signals = sorted(df["n_signals"].unique())
+    trials = sorted(df["n_trials"].unique())
+    sharpes = sorted(df["planted_sharpe"].unique())
+    reps = int(df["reps"].iloc[0])
+
+    fig, axes = plt.subplots(len(trials), len(signals), figsize=(3.4 * len(signals), 3.1 * len(trials) + 1.2),
+                             sharex=True, sharey=True, squeeze=False)
+    for (i, n_tr), (j, n_sig) in itertools.product(enumerate(trials), enumerate(signals)):
+        ax = axes[i, j]
+        for verdict, (label, color, marker, dx) in SERIES.items():
+            sub = df[(df["n_signals"] == n_sig) & (df["n_trials"] == n_tr)
+                     & (df["verdict"] == verdict)].sort_values("planted_sharpe")
+            rate = sub["power"]
+            yerr = [(rate - sub["ci_low"]).clip(lower=0), (sub["ci_high"] - rate).clip(lower=0)]
+            ax.errorbar(sub["planted_sharpe"] + dx, rate, yerr=yerr, color=color, marker=marker,
+                        markersize=6, linewidth=2, elinewidth=1.5, capsize=3, label=label)
+        ax.axhline(NOMINAL, color=MUTED, linestyle=(0, (6, 4)), linewidth=1.5, zorder=1,
+                   label=f"Nominal {NOMINAL:.0%}")
+        ax.set_title(f"{n_sig} signals, {n_tr} trials", fontsize=11, color=INK)
+        ax.set_xticks(sharpes, ["0\n(noise)"] + [f"{s:g}" for s in sharpes[1:]])
+        style_axes(ax)
+
+    axes[0, 0].set_ylim(-0.03, 1.03)
+    axes[0, 0].yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    for ax in axes[-1]:
+        ax.set_xlabel("Planted annual Sharpe", color=MUTED)
+    fig.supylabel("Pass rate (DSR > 0.95)", fontsize=10, color=MUTED)
+    fig.suptitle(f"Pass rate by planted edge ({reps:,} reps, 95% Wilson intervals)", fontsize=12, color=INK)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, labelcolor=INK)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(out, dpi=150)
+    print(f"Saved {out}")
+
+def main():
+    false_pass_figure()
+    power_figure()
 
 if __name__ == "__main__":
     main()
