@@ -3,12 +3,12 @@
 ## Summary
 Searching many strategies and keeping the best one can make pure noise look like skill. The Deflated Sharpe Ratio (DSR) is meant to correct for that. This project simulates two kinds of search, independent random draws and a loop that keeps refining the current winner, and measures how often the selected strategy passes DSR > 0.95 with and without a real edge.
 
-- **Refining the winner gave no reliable advantage.** With cutoffs set so that every search passes the same share of pure noise, the loop never reliably found more real edges than independent search with a noise-based variance.
+- **Whether refining the winner helps depends on the edge and the step size.** These comparisons set cutoffs so that every search passes 5% of pure noise. For a constant-drift edge, the loop never reliably beat independent search with a noise-based variance. For an edge built from the signals themselves, the loop did better at the largest step tested (1.0), by up to 15 points with 40 signals, but usually did worse at smaller steps.
 - **The loop can break the standard DSR.** It certified pure noise up to 48.6% of the time, depending on the step size, the number of signals and the number of trials.
 - **Using the pure-noise variance only partly fixes the loop.** False passes stay below 5% with 4 or 12 signals, but reach 32.4% with 40. With independent search they are at most 0.2% in every case.
 - **A 0.95 cutoff does not mean 5% false passes.** The right cutoff depends on the search, and finding it means replaying the whole search on noise.
 
-These results come from simulated returns, one family of strategies, one simple loop and one kind of edge (a constant drift).
+These results come from simulated returns, one family of strategies, one simple loop and two kinds of edge (a constant drift and a signal-based edge).
 
 ## Research Question
 When a refine-the-winner loop selects a strategy, how often does the standard Deflated Sharpe Ratio (DSR) certify a zero-edge strategy as significant, and does a simple noise-variance correction restore proper calibration?
@@ -24,7 +24,7 @@ The Deflated Sharpe Ratio (Bailey & López de Prado) is designed to penalize str
 - **Verdicts**:
   - Standard DSR (uses the measured cross-trial variance).
   - Noise DSR (replaces the measured variance with the pure-noise variance).
-- False-pass rates are measured on pure noise (no edge) and compared with the nominal 5% implied by the 0.95 threshold. Power is measured on returns with a planted edge.
+- False-pass rates are measured on pure noise (no edge) and compared with the nominal 5% implied by the 0.95 threshold. Power is measured on returns with a planted edge: a constant drift, or a signal-based edge that follows a hidden strategy.
 
 ## Results (Pure Noise, 1000 reps)
 
@@ -62,7 +62,7 @@ The table and figure above use a loop step of 0.3. This one compares steps of 0.
 - **For the loop, the noise-variance correction holds for simple strategies at every step tested, but not reliably at 40 signals.** At 4 and 12 signals the measured rate stays below 5%. At 40 signals it stays below 5% only at step 0.1 (1.3% and 3.7%), and reaches 32.4% at step 0.3 and 11.5% at step 1.0. In two cells just under 5% (12 signals at step 0.3 and 40 signals at step 0.1, both with 500 trials), the interval reaches 5.1%.
 - **Independent search almost never passes on pure noise.** The standard DSR never passed in 1000 reps of any cell, and the noise DSR passed at most 0.2% of the time, even at 40 signals. The DSR asks the best trial to beat the *expected maximum* Sharpe by a further 1.645 standard errors, which truly independent trials do only about 0.1% of the time. The test is therefore much stricter than 5% under independent search, and the loop's inflation is larger than a comparison with 5% suggests.
 
-## Power (Planted Edge, 1000 reps)
+## Power (Constant-Drift Edge, 1000 reps)
 
 Same grid and loop step (0.3), but the returns carry a constant upward drift with an annual Sharpe of 1, 2 or 3. Power is the share of reps where DSR > 0.95. Each cell lists power at planted Sharpe 1 / 2 / 3; 95% Wilson intervals (at most about ±3 points) are in `results/summary/power.csv`.
 
@@ -106,6 +106,8 @@ The results above use a loop step of 0.3. This table shows the loop's power at s
 
 The 0.95 cutoff gives each verdict a different false-pass rate, so the power figures above are not directly comparable. Here each verdict gets its own cutoff in each cell, set so that exactly 5% of the pure-noise reps pass. The table shows the noise DSR; the loop is at steps 0.1 / 0.3 / 1.0. Bootstrap intervals (at most about ±6 points here), the standard DSR and a 1% version are in `results/summary/matched_power.csv`.
 
+#### Constant-Drift Edge
+
 | Signals | Trials | Independent, Sharpe 2 | Loop, Sharpe 2 | Independent, Sharpe 3 | Loop, Sharpe 3 |
 |---------|--------|-----------------------|----------------|-----------------------|----------------|
 | 4 | 100 | 20.0% | 13.0 / 20.1 / 21.2% | 70.2% | 41.3 / 65.4 / 71.3% |
@@ -115,9 +117,27 @@ The 0.95 cutoff gives each verdict a different false-pass rate, so the power fig
 | 40 | 100 | 60.2% | 25.6 / 44.9 / 57.1% | 98.3% | 67.9 / 95.4 / 98.4% |
 | 40 | 500 | 62.0% | 33.5 / 44.3 / 56.1% | 99.0% | 81.6 / 95.5 / 98.2% |
 
-- **At equal false-pass rates, the loop is never reliably better than independent search with the noise DSR.** That holds for both loop verdicts in every cell, at 5% and at 1%. At Sharpe 2 and 3 with 12 or 40 signals, the loop is clearly worse at steps 0.1 and 0.3 and close to equal at step 1.0.
-- **The loop's higher pass rates at the 0.95 cutoff came with its extra false passes.** A likely reason is that refining the winner fits noise about as well as it fits a real edge. At 12 signals and 500 trials, the loop at step 1.0 raises the average best Sharpe by 0.29 on pure noise and by 0.24 at a planted Sharpe of 2.
+- **On a constant drift, the loop is never reliably better than independent search with the noise DSR.** That holds for both loop verdicts in every cell, at 5% and at 1%. At Sharpe 2 and 3 with 12 or 40 signals, the loop is clearly worse at steps 0.1 and 0.3 and close to equal at step 1.0.
+- **The loop's higher pass rates at the 0.95 cutoff came with its extra false passes.** A likely reason is that refining the winner fits noise about as well as it fits this edge. At 12 signals and 500 trials, the loop at step 1.0 raises the average best Sharpe by 0.29 on pure noise and by 0.24 at a planted Sharpe of 2.
 - **No single cutoff works for every search.** The noise DSR cutoff that gives 5% false passes is 0.66-0.77 for independent search, but ranges from 0.57 to 0.997 for the loop. In practice, finding it means replaying the whole search on noise.
+
+#### Signal-Based Edge
+
+Here the edge comes from the signals themselves. Each day's return is c times the position (+1 or -1) of a hidden strategy, plus noise. The hidden strategy uses random weights on the same signals the searches use, drawn fresh for each rep, and c is set so that it has an annual Sharpe of 1, 2 or 3. Unlike the drift, this edge is fully within reach of the searches. The method and the noise cutoffs are the same as above.
+
+| Signals | Trials | Independent, Sharpe 2 | Loop, Sharpe 2 | Independent, Sharpe 3 | Loop, Sharpe 3 |
+|---------|--------|-----------------------|----------------|-----------------------|----------------|
+| 4 | 100 | 85.0% | 41.4 / 78.6 / 89.7% | 99.9% | 63.5 / 97.2 / 100.0% |
+| 4 | 500 | 89.2% | 48.9 / 84.5 / 89.5% | 99.9% | 75.4 / 99.1 / 99.8% |
+| 12 | 100 | 61.2% | 29.1 / 51.1 / 65.9% | 92.3% | 48.2 / 85.2 / 95.9% |
+| 12 | 500 | 65.8% | 35.3 / 59.5 / 71.5% | 96.5% | 61.0 / 93.4 / 98.3% |
+| 40 | 100 | 18.9% | 9.8 / 16.9 / 23.5% | 43.1% | 19.0 / 38.3 / 53.8% |
+| 40 | 500 | 20.5% | 14.8 / 23.0 / 27.5% | 50.1% | 29.9 / 56.1 / 65.2% |
+
+- **At step 1.0, the loop beats independent search on this edge.** With the noise DSR it is reliably better in 7 of the 12 cells at Sharpe 2 and 3, and reliably worse in none. The largest gains are at 40 signals and Sharpe 3: 10.7 points at 100 trials and 15.1 at 500. At Sharpe 1 there is no reliable difference.
+- **Smaller steps usually lose.** Step 0.1 is reliably worse in all 12 of those cells and step 0.3 in 8, although step 0.3 closes the gap at 40 signals and 500 trials.
+- **The standard DSR does not benefit.** With it, the loop is never reliably better than independent search with the noise DSR, at any step.
+- **A likely reason is that random draws rarely land near the hidden weights when there are many signals, while refining can move toward them.** At 40 signals and 500 trials, the loop at step 1.0 raises the average best Sharpe by 0.70 at Sharpe 3, against 0.49 on pure noise. On the constant drift it raises it by only 0.47.
 
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
@@ -127,7 +147,8 @@ The 0.95 cutoff gives each verdict a different false-pass rate, so the power fig
 - Only one strategy family (linear combination of lagged returns and momentum).
 - Only one simple loop (additive Gaussian noise around the current best), at three step sizes (0.1, 0.3 and 1.0) and up to 500 trials.
 - No transaction costs.
-- The planted edge is a constant drift, which these strategies can only partly capture. Other kinds of edge are not tested.
+- Only two kinds of edge. The searches can only partly capture the constant drift. The signal-based edge uses exactly the signals the searches have, which real edges may not.
+- Step 1.0 is the largest step tested, so larger steps might do better or worse.
 - Sign randomization of real data is not yet implemented.
 
 ## How to Reproduce
@@ -136,6 +157,7 @@ uv sync
 uv run pytest
 uv run python -m dsrloop.runner
 uv run python -m dsrloop.power
+uv run python -m dsrloop.power signal
 uv run python -m dsrloop.matched
 uv run python -m dsrloop.figures
 ```
