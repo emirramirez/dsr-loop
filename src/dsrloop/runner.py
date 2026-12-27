@@ -15,7 +15,7 @@ SUMMARY = Path("results/summary")
 SUMMARY.mkdir(parents=True, exist_ok=True)
 
 THRESHOLD = 0.95
-VERDICTS = ["ind_std", "loop_std", "loop_noise"]
+VERDICTS = ["ind_std", "ind_noise", "loop_std", "loop_noise"]
 WORKERS = min(8, os.cpu_count() or 1)
 
 def estimate_noise_var(n_signals: int, n_est: int = 30) -> float:
@@ -38,6 +38,7 @@ def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: fl
         "n_trials": n_trials,
         "step": step,
         "ind_std": standard_dsr(log_ind, r, n_signals),
+        "ind_noise": noise_dsr(log_ind, r, n_signals, noise_var),
         "loop_std": standard_dsr(log_loop, r, n_signals),
         "loop_noise": noise_dsr(log_loop, r, n_signals, noise_var),
         "ind_best": max(log_ind.sharpes),
