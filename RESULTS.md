@@ -173,6 +173,7 @@ Power with 500 trials and the loop at step 1.0. Each cell shows the holdout firs
 
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
+- **Formula-based variance.** Dehkordi et al. (2026) test news-trading strategies built on language models. They set the DSR variance with a formula from Lo (2002), (1 + SR²/2) / (T - 1), because most of their logged trials are not Sharpe ratios. Like the noise DSR here, this does not depend on how closely the trials cluster. At zero Sharpe the formula gives an annual spread of 0.45 for this project's 1,250 days, close to the simulated 0.43-0.47. They do not study a refine-the-winner loop, and this project does not run their formula.
 - **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. The same correction did hold at 40 signals under independent search, which points to the adaptive search as the cause. The one-look holdout above is a simple version of that remedy, with a single pass-or-fail look after the search ends.
 
 ## Limitations
@@ -187,6 +188,10 @@ Power with 500 trials and the loop at step 1.0. Each cell shows the holdout firs
 ## References
 Bailey, D. H., & López de Prado, M. (2014). The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting, and Non-Normality. *Journal of Portfolio Management*, 40(5), 94–107. https://doi.org/10.3905/jpm.2014.40.5.094
 
+Dehkordi, A., Kargarzadeh, A., Khaledian, N., Parvini, N., Ghatak, S., & Khaledian, A. (2026). Thinking Fast, Trading Late: System One Decision Models vs the Market. arXiv:2611.03985. https://arxiv.org/abs/2611.03985
+
 Gençay, E. (2026). Can a search hold its own bar? In-loop deflation and its exploits in autonomous strategy discovery. arXiv:2611.14539. https://arxiv.org/abs/2611.14539
+
+Lo, A. W. (2002). The Statistics of Sharpe Ratios. *Financial Analysts Journal*, 58(4), 36-52. https://doi.org/10.2469/faj.v58.n4.2453
 
 Sobti, S. S. (2026). Deflate by Bits, Not Trials: Why Query-Counted Deflated Sharpe Ratios Fail Under Adaptive Search, and a Sealed-Holdout Remedy. SSRN Working Paper 7557458. https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7557458
