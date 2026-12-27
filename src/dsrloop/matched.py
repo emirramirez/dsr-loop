@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 from .config import rng_for
+from .power import EDGES
 from .runner import RESULTS, SUMMARY, VERDICTS
 
 RATES = [0.05, 0.01]
@@ -30,24 +31,27 @@ def bootstrap_power(null: np.ndarray, planted: np.ndarray, rate: float, rng: np.
 
 def main():
     null = {key: g[VERDICTS].to_numpy() for key, g in pd.read_csv(RESULTS / "grid.csv").groupby(CELL)}
-    planted = pd.read_csv(RESULTS / "power_grid.csv").groupby(["planted_sharpe", *CELL])
     rng = rng_for(20)
 
     rows = []
-    for (planted_sharpe, *cell), g in planted:
-        dsr = g[VERDICTS].to_numpy()
-        for rate in RATES:
-            cutoff, power = matched_power(null[tuple(cell)], dsr, rate)
-            boot = bootstrap_power(null[tuple(cell)], dsr, rate, rng)
-            gain = boot - boot[:, [BASELINE]]
-            low, high = np.quantile(boot, [0.025, 0.975], axis=0)
-            gain_low, gain_high = np.quantile(gain, [0.025, 0.975], axis=0)
-            for i, verdict in enumerate(VERDICTS):
-                rows.append({
-                    "false_pass_rate": rate, "planted_sharpe": planted_sharpe, **dict(zip(CELL, cell)),
-                    "verdict": verdict, "cutoff": cutoff[i], "power": power[i], "ci_low": low[i], "ci_high": high[i],
-                    "gain_vs_ind_noise": power[i] - power[BASELINE], "gain_low": gain_low[i], "gain_high": gain_high[i],
-                })
+    for edge, suffix in EDGES.items():
+        planted = pd.read_csv(RESULTS / f"power_grid{suffix}.csv").groupby(["planted_sharpe", *CELL])
+        for (planted_sharpe, *cell), g in planted:
+            dsr = g[VERDICTS].to_numpy()
+            for rate in RATES:
+                cutoff, power = matched_power(null[tuple(cell)], dsr, rate)
+                boot = bootstrap_power(null[tuple(cell)], dsr, rate, rng)
+                gain = boot - boot[:, [BASELINE]]
+                low, high = np.quantile(boot, [0.025, 0.975], axis=0)
+                gain_low, gain_high = np.quantile(gain, [0.025, 0.975], axis=0)
+                for i, verdict in enumerate(VERDICTS):
+                    rows.append({
+                        "edge": edge, "false_pass_rate": rate, "planted_sharpe": planted_sharpe,
+                        **dict(zip(CELL, cell)), "verdict": verdict, "cutoff": cutoff[i],
+                        "power": power[i], "ci_low": low[i], "ci_high": high[i],
+                        "gain_vs_ind_noise": power[i] - power[BASELINE],
+                        "gain_low": gain_low[i], "gain_high": gain_high[i],
+                    })
 
     out = SUMMARY / "matched_power.csv"
     pd.DataFrame(rows).to_csv(out, index=False)
