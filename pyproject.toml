@@ -2,6 +2,7 @@
 name = "dsrloop"
 version = "0.1.0"
 description = "Deflated Sharpe Ratio under refine-the-winner search"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
