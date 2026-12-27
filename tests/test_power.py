@@ -8,13 +8,13 @@ def test_power_rates_keeps_sharpes_and_cells_apart():
     passes = {(1.0, 100): 0, (1.0, 500): 1, (2.0, 100): 2, (2.0, 500): 4}
     df = pd.DataFrame([
         {"planted_sharpe": s, "n_signals": 4, "n_trials": n, "step": 0.3,
-         "ind_std": 0.5, "loop_std": 0.99 if i < k else 0.5, "loop_noise": 0.5}
+         "ind_std": 0.5, "ind_noise": 0.5, "loop_std": 0.99 if i < k else 0.5, "loop_noise": 0.5}
         for (s, n), k in passes.items() for i in range(4)
     ])
 
     out = power_rates(df)
 
-    assert len(out) == 4 * 3
+    assert len(out) == 4 * 4
     loop = out[out["verdict"] == "loop_std"].set_index(["planted_sharpe", "n_trials"])["power"]
     assert loop.to_dict() == pytest.approx({cell: k / 4 for cell, k in passes.items()})
 
