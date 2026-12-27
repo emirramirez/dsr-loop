@@ -37,6 +37,14 @@ def signal_edge(annual_sharpe: float, n_signals: int, rep: int = 0) -> np.ndarra
         r[idx] += c if w @ signals_on_day(r, idx, lags, moms) > 0 else -c
     return r
 
+def make_returns(rep: int, n_signals: int, planted_sharpe: float = 0.0, edge: str = "drift") -> np.ndarray:
+    """Pure noise if planted_sharpe is 0, otherwise returns with the given kind of edge."""
+    if not planted_sharpe:
+        return pure_noise(rep)
+    if edge == "signal":
+        return signal_edge(planted_sharpe, n_signals, rep)
+    return planted_edge(planted_sharpe, rep)
+
 def sign_randomize(returns: np.ndarray, rep: int = 0) -> np.ndarray:
     """Randomly flip the sign of each return (destroys any edge)."""
     rng = rng_for(2, rep)
