@@ -1,5 +1,6 @@
 import numpy as np
 from .config import T, BURN, rng_for
+from .signals import signal_spec, signals_on_day
 
 def pure_noise(rep: int = 0) -> np.ndarray:
     """Pure noise returns of length T + BURN."""
@@ -15,6 +16,26 @@ def planted_edge(annual_sharpe: float, rep: int = 0) -> np.ndarray:
     daily_vol = 0.01
     daily_mean = annual_sharpe / np.sqrt(252) * daily_vol
     return rng.normal(daily_mean, daily_vol, T + BURN)
+
+def hidden_weights(n_signals: int, rep: int = 0) -> np.ndarray:
+    """Random unit weights of the strategy that earns the edge in signal_edge."""
+    w = rng_for(4, rep, n_signals).normal(size=n_signals)
+    return w / np.linalg.norm(w)
+
+def signal_edge(annual_sharpe: float, n_signals: int, rep: int = 0) -> np.ndarray:
+    """
+    Returns with an edge the signals can predict: return = c * position + noise.
+    The position (+1 or -1) follows hidden weights on the same signals the searches use, so the
+    hidden strategy has roughly the target annualized Sharpe. The burn-in is pure noise.
+    """
+    r = rng_for(3, rep).normal(0, 0.01, T + BURN)
+    c = annual_sharpe / np.sqrt(252) * 0.01
+    w = hidden_weights(n_signals, rep)
+    lags, moms = signal_spec(n_signals)
+    lags = np.array(lags)
+    for idx in range(BURN, T + BURN):
+        r[idx] += c if w @ signals_on_day(r, idx, lags, moms) > 0 else -c
+    return r
 
 def sign_randomize(returns: np.ndarray, rep: int = 0) -> np.ndarray:
     """Randomly flip the sign of each return (destroys any edge)."""
