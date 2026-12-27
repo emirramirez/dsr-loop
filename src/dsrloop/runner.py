@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from scipy.stats import binomtest
-from .market import planted_edge, pure_noise, signal_edge
+from .market import make_returns, pure_noise
 from .search import independent_search, loop_search
 from .verdicts import standard_dsr, noise_dsr
 
@@ -28,12 +28,7 @@ def estimate_noise_var(n_signals: int, n_est: int = 30) -> float:
 
 def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: float,
              planted_sharpe: float = 0.0, edge: str = "drift") -> dict:
-    if not planted_sharpe:
-        r = pure_noise(rep)
-    elif edge == "signal":
-        r = signal_edge(planted_sharpe, n_signals, rep)
-    else:
-        r = planted_edge(planted_sharpe, rep)
+    r = make_returns(rep, n_signals, planted_sharpe, edge)
     log_ind = independent_search(r, n_signals, n_trials, rep)
     log_loop = loop_search(r, n_signals, n_trials, step, rep)
 
