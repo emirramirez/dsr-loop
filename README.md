@@ -18,7 +18,7 @@ Full tables, figures and discussion are in [RESULTS.md](RESULTS.md).
 - **Independent search:** every trial draws fresh random weights.
 - **Loop:** every trial takes a random step from the best weights so far.
 - **Step size:** the loop adds random noise, multiplied by step / √signals, to each of the best weights, then rescales the weights to length 1. Dividing by √signals keeps the size of the move about the same however many signals there are. At step 0.1 the move is about a tenth as long as the weights themselves, and at step 1.0 it is about as long.
-- **Standard DSR:** sets its bar from the spread of the trial Sharpes. The **noise DSR** uses the spread expected on pure noise instead.
+- **Standard DSR:** sets its bar from the spread of the trial Sharpes. The **noise DSR** uses the spread expected on pure noise instead, estimated by simulation. [Dehkordi et al. (2026)](https://arxiv.org/abs/2611.03985) get theirs from a formula.
 
 ## Why the Loop Breaks the DSR
 
