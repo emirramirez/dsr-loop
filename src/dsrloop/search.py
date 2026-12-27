@@ -13,9 +13,13 @@ class SearchLog:
 
 def independent_search(r: np.ndarray, n_signals: int, n_trials: int, rep: int = 0) -> SearchLog:
     """Draw independent random weight vectors."""
-    rng = rng_for(10, rep)
     signals = build_signals(r, n_signals)
-    r_test = r[-len(signals[0]):]
+    return independent_trials(signals, r[-len(signals[0]):], n_trials, rep)
+
+def independent_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, rep: int = 0) -> SearchLog:
+    """independent_search on signals that are already built, for any window of days."""
+    rng = rng_for(10, rep)
+    n_signals = len(signals)
 
     weights = []
     sharpes = []
@@ -37,9 +41,13 @@ def independent_search(r: np.ndarray, n_signals: int, n_trials: int, rep: int = 
 
 def loop_search(r: np.ndarray, n_signals: int, n_trials: int, step: float, rep: int = 0) -> SearchLog:
     """Refine-the-winner loop."""
-    rng = rng_for(11, rep)
     signals = build_signals(r, n_signals)
-    r_test = r[-len(signals[0]):]
+    return loop_trials(signals, r[-len(signals[0]):], n_trials, step, rep)
+
+def loop_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, step: float, rep: int = 0) -> SearchLog:
+    """loop_search on signals that are already built, for any window of days."""
+    rng = rng_for(11, rep)
+    n_signals = len(signals)
 
     weights = []
     sharpes = []
