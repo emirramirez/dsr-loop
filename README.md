@@ -72,13 +72,32 @@ Same grid and loop step (0.3), but the returns carry a constant upward drift wit
 - **Independent search has no power under the standard DSR.** A real edge spreads the trial Sharpes apart, which raises the measured variance and so the bar. In a separate 100-rep check (Sharpe 3, 12 signals, 500 trials), the average bar was 5.5 while the best trial averaged 3.0.
 - **The strategies can reach only part of the planted edge.** The planted Sharpe belongs to an always-long position, but these strategies switch between long and short. The best reachable Sharpe is about 0.2 / 0.6 / 1.4 with 4 signals and 0.5 / 1.7 / 2.9 with 12 or 40, so low power at Sharpe 1 is partly a limit of the strategies, not only of the DSR.
 
+### Power by Step Size
+
+The results above use a loop step of 0.3. This table shows the loop's power at steps 0.1 / 0.3 / 1.0. Sharpe 1 is in `results/summary/power.csv`: the pass rate there is never more than 9 points above the rate on pure noise. Independent search has no step and never passed.
+
+| Signals | Trials | Standard DSR, Sharpe 2 | Noise DSR, Sharpe 2 | Standard DSR, Sharpe 3 | Noise DSR, Sharpe 3 |
+|---------|--------|------------------------|---------------------|------------------------|---------------------|
+| 4 | 100 | 15.2 / 15.1 / 0.4% | 1.6 / 5.9 / 5.8% | 33.1 / 39.3 / 1.9% | 14.2 / 40.0 / 44.4% |
+| 4 | 500 | 19.6 / 21.8 / 0.0% | 1.1 / 3.8 / 3.3% | 37.9 / 58.2 / 0.2% | 13.8 / 35.1 / 34.9% |
+| 12 | 100 | 37.5 / 46.8 / 12.1% | 21.4 / 56.1 / 59.9% | 50.4 / 62.1 / 25.5% | 76.1 / 98.6 / 99.0% |
+| 12 | 500 | 46.7 / 71.0 / 4.9% | 24.8 / 57.1 / 54.0% | 63.9 / 87.4 / 11.7% | 83.7 / 98.7 / 99.0% |
+| 40 | 100 | 28.5 / 45.5 / 29.2% | 13.7 / 53.3 / 59.9% | 45.7 / 62.4 / 58.2% | 55.9 / 96.0 / 98.7% |
+| 40 | 500 | 42.9 / 75.3 / 58.3% | 29.4 / 79.7 / 72.0% | 61.6 / 93.1 / 87.7% | 78.8 / 99.4 / 98.9% |
+
+![Pass rate by planted edge and loop step](results/figures/power_by_step.png)
+
+- **At 12 signals, step 1.0 is the best of the three for the noise DSR.** It has about the same power as step 0.3 (54-60% at Sharpe 2, 99% at Sharpe 3) with fewer false passes (0.9-1.2% against 2.4-3.7%).
+- **Step 0.1 avoids false passes partly by finding less.** At 12 signals its noise DSR power at Sharpe 2 is only 21-25%, because small steps find weaker winners. It is the only step that keeps the noise DSR below 5% false passes at 40 signals, but power there is 14-29% at Sharpe 2 and 56-79% at Sharpe 3.
+- **The standard DSR's low false-pass rate at step 1.0 does not make it useful.** At 4 and 12 signals it finds at most about 12% of Sharpe 2 edges and 26% of Sharpe 3 edges, and more trials make it worse.
+
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
 - **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. This project does not test that remedy.
 
 ## Limitations
 - Only one strategy family (linear combination of lagged returns and momentum).
-- Only one simple loop (additive Gaussian noise around the current best), at three step sizes (0.1, 0.3 and 1.0) and up to 500 trials. Power is measured only at step 0.3.
+- Only one simple loop (additive Gaussian noise around the current best), at three step sizes (0.1, 0.3 and 1.0) and up to 500 trials.
 - No transaction costs.
 - The planted edge is a constant drift, which these strategies can only partly capture. Other kinds of edge are not tested.
 - Sign randomization of real data is not yet implemented.
