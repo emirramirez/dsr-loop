@@ -171,11 +171,47 @@ def step_figure():
     fig.savefig(out, dpi=150)
     print(f"Saved {out}")
 
+def mechanism_figure(n_signals: int = 40):
+    """Winner's Sharpe against the DSR bars during a search on pure noise."""
+    df = pd.read_csv("results/summary/mechanism.csv")
+    df = df[df["n_signals"] == n_signals]
+    out = Path("results/figures/mechanism.png")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    panels = [
+        ("independent", "Independent search: the bar keeps up", IND["color"],
+         [("Both DSR bars", 300, "noise_bar", 0.09), ("Winner's Sharpe", 300, "winner", -0.13)]),
+        ("loop", "Refine-the-winner loop: the bar falls behind", LOOP["color"],
+         [("Winner's Sharpe", 215, "winner", 0.14), ("Noise DSR bar", 400, "noise_bar", 0.07),
+          ("Standard DSR bar", 400, "standard_bar", -0.13)]),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4), sharey=True)
+    for ax, (search, title, color, labels) in zip(axes, panels):
+        sub = df[df["search"] == search].set_index("trial")
+        ax.plot(sub.index, sub["noise_bar"], color=MUTED, linewidth=2, linestyle=(0, (2, 1.2)))
+        ax.plot(sub.index, sub["standard_bar"], color=INK, linewidth=2)
+        ax.plot(sub.index, sub["winner"], color=color, linewidth=2.5)
+        for text, x, column, dy in labels:
+            ax.text(x, sub.loc[x, column] + dy, text, ha="center", va="center", fontsize=10, color=INK)
+        ax.set_title(title, fontsize=11, color=INK)
+        ax.set_xlabel("Trials so far", color=MUTED)
+        ax.set_xlim(0, 505)
+        style_axes(ax)
+
+    axes[0].set_ylim(0, 2.1)
+    axes[0].set_ylabel("Annual Sharpe", color=MUTED)
+    fig.suptitle(f"Search on pure noise, {n_signals} signals, loop step {STEP} (average of {int(df['reps'].iloc[0]):,} runs)",
+                 fontsize=12, color=INK)
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    print(f"Saved {out}")
+
 def main():
     false_pass_figure()
     step_figure()
     power_figure()
     power_step_figure()
+    mechanism_figure()
 
 if __name__ == "__main__":
     main()
