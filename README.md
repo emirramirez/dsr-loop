@@ -70,7 +70,7 @@ Same grid and loop step (0.3), but the returns carry a constant upward drift wit
 - **At this step, the noise DSR at 4 and 12 signals is the only loop verdict that keeps false passes below 5%, and it has useful power only for large edges.** At 12 signals it passes 56-57% of the time at Sharpe 2 and 99% at Sharpe 3, but only 5-7% at Sharpe 1.
 - **High pass rates at 40 signals are not evidence of skill.** At 500 trials the noise DSR passes 99.4% of the time at Sharpe 3, but it also passes 32.4% of the time on pure noise.
 - **Independent search has no power under the standard DSR.** A real edge spreads the trial Sharpes apart, which raises the measured variance and so the bar. In a separate 100-rep check (Sharpe 3, 12 signals, 500 trials), the average bar was 5.5 while the best trial averaged 3.0.
-- **With the noise variance, independent search stays safe at every signal count and finds large edges at 12 and 40 signals.** At Sharpe 3 it passes 96-97% of the time at 12 signals and 89% at 40, with false passes of at most 0.2%. It is weaker on smaller edges: at Sharpe 2 it passes 33-40% of the time at 12 signals and 22-24% at 40. At this step the loop passes more often at Sharpe 2, but it also passes more often on pure noise, so the two are not compared at equal false-pass rates.
+- **With the noise variance, independent search stays safe at every signal count and finds large edges at 12 and 40 signals.** At Sharpe 3 it passes 96-97% of the time at 12 signals and 89% at 40, with false passes of at most 0.2%. It is weaker on smaller edges: at Sharpe 2 it passes 33-40% of the time at 12 signals and 22-24% at 40. At this step the loop passes more often at Sharpe 2, but it also passes more often on pure noise, so see the comparison at equal false-pass rates below.
 - **The strategies can reach only part of the planted edge.** The planted Sharpe belongs to an always-long position, but these strategies switch between long and short. The best reachable Sharpe is about 0.2 / 0.6 / 1.4 with 4 signals and 0.5 / 1.7 / 2.9 with 12 or 40, so low power at Sharpe 1 is partly a limit of the strategies, not only of the DSR.
 
 ### Power by Step Size
@@ -92,6 +92,23 @@ The results above use a loop step of 0.3. This table shows the loop's power at s
 - **Step 0.1 avoids false passes partly by finding less.** At 12 signals its noise DSR power at Sharpe 2 is only 21-25%, because small steps find weaker winners. It is the only step that keeps the noise DSR below 5% false passes at 40 signals, but power there is 14-29% at Sharpe 2 and 56-79% at Sharpe 3.
 - **The standard DSR's low false-pass rate at step 1.0 does not make it useful.** At 4 and 12 signals it finds at most about 12% of Sharpe 2 edges and 26% of Sharpe 3 edges, and more trials make it worse.
 
+### Power at Equal False-Pass Rates
+
+The 0.95 cutoff gives each verdict a different false-pass rate, so the power figures above are not directly comparable. Here each verdict gets its own cutoff in each cell, set so that exactly 5% of the pure-noise reps pass. The table shows the noise DSR; the loop is at steps 0.1 / 0.3 / 1.0. Bootstrap intervals (at most about ±6 points here), the standard DSR and a 1% version are in `results/summary/matched_power.csv`.
+
+| Signals | Trials | Independent, Sharpe 2 | Loop, Sharpe 2 | Independent, Sharpe 3 | Loop, Sharpe 3 |
+|---------|--------|-----------------------|----------------|-----------------------|----------------|
+| 4 | 100 | 20.0% | 13.0 / 20.1 / 21.2% | 70.2% | 41.3 / 65.4 / 71.3% |
+| 4 | 500 | 21.2% | 13.3 / 20.0 / 19.2% | 71.4% | 46.0 / 66.3 / 69.0% |
+| 12 | 100 | 79.3% | 46.5 / 65.2 / 74.5% | 99.8% | 83.7 / 99.0 / 99.6% |
+| 12 | 500 | 77.9% | 48.5 / 61.6 / 73.6% | 99.8% | 90.9 / 99.1 / 99.7% |
+| 40 | 100 | 60.2% | 25.6 / 44.9 / 57.1% | 98.3% | 67.9 / 95.4 / 98.4% |
+| 40 | 500 | 62.0% | 33.5 / 44.3 / 56.1% | 99.0% | 81.6 / 95.5 / 98.2% |
+
+- **At equal false-pass rates, the loop is never reliably better than independent search with the noise DSR.** That holds for both loop verdicts in every cell, at 5% and at 1%. At Sharpe 2 and 3 with 12 or 40 signals, the loop is clearly worse at steps 0.1 and 0.3 and close to equal at step 1.0.
+- **The loop's higher pass rates at the 0.95 cutoff came with its extra false passes.** A likely reason is that refining the winner fits noise about as well as it fits a real edge. At 12 signals and 500 trials, the loop at step 1.0 raises the average best Sharpe by 0.29 on pure noise and by 0.24 at a planted Sharpe of 2.
+- **No single cutoff works for every search.** The noise DSR cutoff that gives 5% false passes is 0.66-0.77 for independent search, but ranges from 0.57 to 0.997 for the loop. In practice, finding it means replaying the whole search on noise.
+
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
 - **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. The same correction did hold at 40 signals under independent search, which points to the adaptive search as the cause. This project does not test that remedy.
@@ -109,6 +126,7 @@ uv sync
 uv run pytest
 uv run python -m dsrloop.runner
 uv run python -m dsrloop.power
+uv run python -m dsrloop.matched
 uv run python -m dsrloop.figures
 ```
 
