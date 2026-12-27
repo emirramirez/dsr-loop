@@ -5,6 +5,7 @@ from matplotlib.ticker import PercentFormatter
 from pathlib import Path
 
 NOMINAL = 0.05
+STEP = 0.3  # loop step shown in the false-pass and power figures
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 # verdict column -> (label, color, marker, horizontal offset so the CI bars don't overlap)
 SERIES = {
@@ -23,6 +24,7 @@ def style_axes(ax):
 
 def false_pass_figure():
     df = pd.read_csv("results/summary/false_pass_rates.csv")
+    df = df[df["step"] == STEP]
     out = Path("results/figures/false_pass_rates.png")
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -67,6 +69,7 @@ def power_figure():
     """Pass rate against planted Sharpe; Sharpe 0 is the false-pass rate from the pure-noise grid."""
     null = pd.read_csv("results/summary/false_pass_rates.csv").rename(columns={"false_pass_rate": "power"})
     df = pd.concat([null.assign(planted_sharpe=0.0), pd.read_csv("results/summary/power.csv")])
+    df = df[df["step"] == STEP]
     out = Path("results/figures/power.png")
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -104,8 +107,52 @@ def power_figure():
     fig.savefig(out, dpi=150)
     print(f"Saved {out}")
 
+def step_figure():
+    """False-pass rate against loop step size."""
+    df = pd.read_csv("results/summary/false_pass_rates.csv")
+    out = Path("results/figures/false_pass_by_step.png")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    signals = sorted(df["n_signals"].unique())
+    trials = sorted(df["n_trials"].unique())
+    steps = sorted(df["step"].unique())
+    reps = int(df["reps"].iloc[0])
+
+    fig, axes = plt.subplots(len(trials), len(signals), figsize=(3.4 * len(signals), 3.1 * len(trials) + 1.2),
+                             sharex=True, sharey=True, squeeze=False)
+    for (i, n_tr), (j, n_sig) in itertools.product(enumerate(trials), enumerate(signals)):
+        ax = axes[i, j]
+        for verdict, (label, color, marker, dx) in SERIES.items():
+            sub = df[(df["n_signals"] == n_sig) & (df["n_trials"] == n_tr)
+                     & (df["verdict"] == verdict)].sort_values("step")
+            x = [steps.index(s) + dx for s in sub["step"]]
+            rate = sub["false_pass_rate"]
+            yerr = [(rate - sub["ci_low"]).clip(lower=0), (sub["ci_high"] - rate).clip(lower=0)]
+            ax.errorbar(x, rate, yerr=yerr, color=color, marker=marker, markersize=6,
+                        linewidth=2, elinewidth=1.5, capsize=3, label=label)
+        ax.axhline(NOMINAL, color=MUTED, linestyle=(0, (6, 4)), linewidth=1.5, zorder=1,
+                   label=f"Nominal {NOMINAL:.0%}")
+        ax.set_title(f"{n_sig} signals, {n_tr} trials", fontsize=11, color=INK)
+        ax.set_xticks(range(len(steps)), [f"{s:g}" for s in steps])
+        style_axes(ax)
+
+    top = axes[0, 0].get_ylim()[1]
+    axes[0, 0].set_ylim(-0.03 * top, top)
+    axes[0, 0].yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    for ax in axes[-1]:
+        ax.set_xlabel("Loop step size", color=MUTED)
+    fig.supylabel("False-pass rate (DSR > 0.95)", fontsize=10, color=MUTED)
+    fig.suptitle(f"False-pass rate by loop step size ({reps:,} reps, 95% Wilson intervals)",
+                 fontsize=12, color=INK)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, labelcolor=INK)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(out, dpi=150)
+    print(f"Saved {out}")
+
 def main():
     false_pass_figure()
+    step_figure()
     power_figure()
 
 if __name__ == "__main__":

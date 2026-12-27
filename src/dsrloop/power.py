@@ -1,11 +1,8 @@
 """Power: how often each verdict passes when the returns have a planted edge."""
 import itertools
-import os
 from multiprocessing import get_context
 import pandas as pd
-from .runner import RESULTS, SUMMARY, estimate_noise_var, false_pass_rates, run_cell
-
-WORKERS = min(8, os.cpu_count() or 1)
+from .runner import RESULTS, SUMMARY, WORKERS, estimate_noise_var, false_pass_rates, run_cell
 
 def power_cell(args: tuple) -> dict:
     planted_sharpe, *cell = args

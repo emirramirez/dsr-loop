@@ -1,4 +1,6 @@
 import itertools
+import os
+from multiprocessing import get_context
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -14,6 +16,7 @@ SUMMARY.mkdir(parents=True, exist_ok=True)
 
 THRESHOLD = 0.95
 VERDICTS = ["ind_std", "loop_std", "loop_noise"]
+WORKERS = min(8, os.cpu_count() or 1)
 
 def estimate_noise_var(n_signals: int, n_est: int = 30) -> float:
     vars_ = []
@@ -41,6 +44,9 @@ def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: fl
         "loop_best": max(log_loop.sharpes),
     }
 
+def null_cell(args: tuple) -> dict:
+    return run_cell(*args)
+
 def false_pass_rates(df: pd.DataFrame) -> pd.DataFrame:
     """Fraction of reps with DSR > THRESHOLD per cell and verdict, with 95% Wilson intervals."""
     rows = []
@@ -65,20 +71,21 @@ def false_pass_rates(df: pd.DataFrame) -> pd.DataFrame:
 def main():
     signals = [4, 12, 40]
     trials = [100, 500]
-    steps = [0.3]
+    steps = [0.1, 0.3, 1.0]
     reps = 1000
 
     rows = []
-    for n_sig, n_tr, step in itertools.product(signals, trials, steps):
-        print(f"Estimating noise var for {n_sig} signals...")
-        noise_var = estimate_noise_var(n_sig)
-        print(f"Running {n_sig} signals, {n_tr} trials, step={step}")
-        for rep in range(reps):
-            rows.append(run_cell(rep, n_sig, n_tr, step, noise_var))
-            if (rep + 1) % 100 == 0:
-                print(f"  rep {rep + 1}/{reps}")
+    with get_context("spawn").Pool(WORKERS) as pool:
+        print("Estimating noise var...", flush=True)
+        noise_var = dict(zip(signals, pool.map(estimate_noise_var, signals, chunksize=1)))
+        tasks = [(rep, n_sig, n_tr, step, noise_var[n_sig])
+                 for n_sig, rep, n_tr, step in itertools.product(signals, range(reps), trials, steps)]
+        for row in pool.imap(null_cell, tasks, chunksize=6):
+            rows.append(row)
+            if len(rows) % 1000 == 0:
+                print(f"  {len(rows)}/{len(tasks)}", flush=True)
 
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows).sort_values(["n_signals", "n_trials", "step", "rep"], ignore_index=True)
     out = RESULTS / "grid.csv"
     df.to_csv(out, index=False)
     print(f"Saved {out}")
