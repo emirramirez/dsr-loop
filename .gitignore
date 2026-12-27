@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.Rhistory
+results/raw/pilot.csv
+src/dsr_loop/
