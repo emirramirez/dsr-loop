@@ -139,9 +139,41 @@ Here the edge comes from the signals themselves. Each day's return is c times th
 - **The standard DSR does not benefit.** With it, the loop is never reliably better than independent search with the noise DSR, at any step.
 - **A likely reason is that random draws rarely land near the hidden weights when there are many signals, while refining can move toward them.** At 40 signals and 500 trials, the loop at step 1.0 raises the average best Sharpe by 0.70 at Sharpe 3, against 0.49 on pure noise. On the constant drift it raises it by only 0.47.
 
+## One-Look Holdout
+
+Here the search sees only the first 750 of the 1,250 test days. The winner is then tested once on the last 500, and passes if the probability that its true Sharpe is above zero is over 0.95. There is no correction for the number of trials. The grid is the same, with 1000 reps per cell. All pass rates and their 95% Wilson intervals are in `results/summary/holdout.csv`.
+
+False passes on pure noise:
+
+| Signals | Trials | Independent | Loop, step 0.1 | Loop, step 0.3 | Loop, step 1.0 |
+|---------|--------|-------------|----------------|----------------|----------------|
+| 4 | 100 | 5.6% | 4.6% | 4.5% | 5.2% |
+| 4 | 500 | 4.9% | 4.3% | 4.7% | 5.5% |
+| 12 | 100 | 4.1% | 4.6% | 5.9% | 5.1% |
+| 12 | 500 | 4.7% | 3.7% | 6.3% | 4.6% |
+| 40 | 100 | 5.0% | 4.8% | 4.0% | 3.8% |
+| 40 | 500 | 6.1% | 3.8% | 3.7% | 4.0% |
+
+Power with 500 trials and the loop at step 1.0. Each cell shows the holdout first, then the noise DSR on all 1,250 days with its cutoff set for 5% false passes:
+
+| Edge | Signals | Independent, Sharpe 2 | Loop, Sharpe 2 | Independent, Sharpe 3 | Loop, Sharpe 3 |
+|------|---------|-----------------------|----------------|-----------------------|----------------|
+| Constant drift | 4 | 12.9 / 21.2% | 12.3 / 19.2% | 40.2 / 71.4% | 39.5 / 69.0% |
+| Constant drift | 12 | 45.6 / 77.9% | 43.8 / 73.6% | 91.7 / 99.8% | 90.4 / 99.7% |
+| Constant drift | 40 | 31.1 / 62.0% | 31.5 / 56.1% | 79.8 / 99.0% | 80.5 / 98.2% |
+| Signal-based | 4 | 58.6 / 89.2% | 58.4 / 89.5% | 92.1 / 99.9% | 94.0 / 99.8% |
+| Signal-based | 12 | 32.2 / 65.8% | 37.9 / 71.5% | 66.7 / 96.5% | 73.9 / 98.3% |
+| Signal-based | 40 | 13.2 / 20.5% | 11.5 / 27.5% | 23.7 / 50.1% | 31.7 / 65.2% |
+
+- **The holdout is well calibrated for every search.** False passes are 3.7-6.3%, and the interval contains 5% in all 24 cells. This is expected here, because the simulated noise in the holdout is independent of everything the search saw.
+- **It costs power.** At Sharpe 2 and 3 the holdout finds the edge less often than the matched noise DSR in all 96 cells, by 3 to 35 points. The search has fewer days to learn from, and the test has only 500.
+- **It is simpler to use.** The matched cutoff has to be found by replaying the whole search on noise. The holdout needs no replay, as long as it is used only once.
+- **It can still beat an uncalibrated cutoff.** With independent search at Sharpe 2, the holdout finds 5 to 19 points more edges than the noise DSR at the usual 0.95 cutoff, partly because that cutoff allows at most 0.2% false passes instead of 5%.
+- **The comparison between searches holds up.** On the signal-based edge at Sharpe 2 and 3, the loop at step 1.0 is reliably better than independent search in 8 of 12 cells and worse in none. On the constant drift it is reliably better in 1 of 12, which could be chance. Step 0.1 is reliably worse in all 24.
+
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
-- **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. The same correction did hold at 40 signals under independent search, which points to the adaptive search as the cause. This project does not test that remedy.
+- **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. The same correction did hold at 40 signals under independent search, which points to the adaptive search as the cause. The one-look holdout above is a simple version of that remedy, with a single pass-or-fail look after the search ends.
 
 ## Limitations
 - Only one strategy family (linear combination of lagged returns and momentum).
@@ -149,6 +181,7 @@ Here the edge comes from the signals themselves. Each day's return is c times th
 - No transaction costs.
 - Only two kinds of edge. The searches can only partly capture the constant drift. The signal-based edge uses exactly the signals the searches have, which real edges may not.
 - Step 1.0 is the largest step tested, so larger steps might do better or worse.
+- Only one holdout split (750 days to search, 500 to test), and only one look at it.
 - Sign randomization of real data is not yet implemented.
 
 ## References
