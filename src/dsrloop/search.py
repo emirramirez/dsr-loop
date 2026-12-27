@@ -55,7 +55,7 @@ def loop_search(r: np.ndarray, n_signals: int, n_trials: int, step: float, rep: 
     for i in range(n_trials):
         if i > 0:
             noise = rng.normal(size=n_signals)
-            candidate = best_w + step * noise
+            candidate = best_w + step / np.sqrt(n_signals) * noise
             candidate /= np.linalg.norm(candidate)
             w = candidate
 

@@ -2,12 +2,18 @@ import itertools
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from scipy.stats import binomtest
 from .market import pure_noise
 from .search import independent_search, loop_search
 from .verdicts import standard_dsr, noise_dsr
 
 RESULTS = Path("results/raw")
 RESULTS.mkdir(parents=True, exist_ok=True)
+SUMMARY = Path("results/summary")
+SUMMARY.mkdir(parents=True, exist_ok=True)
+
+THRESHOLD = 0.95
+VERDICTS = ["ind_std", "loop_std", "loop_noise"]
 
 def estimate_noise_var(n_signals: int, n_est: int = 30) -> float:
     vars_ = []
@@ -34,11 +40,32 @@ def run_cell(rep: int, n_signals: int, n_trials: int, step: float, noise_var: fl
         "loop_best": max(log_loop.sharpes),
     }
 
+def false_pass_rates(df: pd.DataFrame) -> pd.DataFrame:
+    """Fraction of reps with DSR > THRESHOLD per cell and verdict, with 95% Wilson intervals."""
+    rows = []
+    for (n_sig, n_tr, step), cell in df.groupby(["n_signals", "n_trials", "step"]):
+        for verdict in VERDICTS:
+            passes = int((cell[verdict] > THRESHOLD).sum())
+            ci = binomtest(passes, len(cell)).proportion_ci(0.95, method="wilson")
+            rows.append({
+                "n_signals": n_sig,
+                "n_trials": n_tr,
+                "step": step,
+                "verdict": verdict,
+                "reps": len(cell),
+                "passes": passes,
+                "false_pass_rate": passes / len(cell),
+                "ci_low": ci.low,
+                "ci_high": ci.high,
+                "mean_dsr": cell[verdict].mean(),
+            })
+    return pd.DataFrame(rows)
+
 def main():
-    signals = [4, 12]
+    signals = [4, 12, 40]
     trials = [100, 500]
     steps = [0.3]
-    reps = 20
+    reps = 1000
 
     rows = []
     for n_sig, n_tr, step in itertools.product(signals, trials, steps):
@@ -47,14 +74,19 @@ def main():
         print(f"Running {n_sig} signals, {n_tr} trials, step={step}")
         for rep in range(reps):
             rows.append(run_cell(rep, n_sig, n_tr, step, noise_var))
-            if (rep + 1) % 5 == 0:
+            if (rep + 1) % 100 == 0:
                 print(f"  rep {rep + 1}/{reps}")
 
     df = pd.DataFrame(rows)
     out = RESULTS / "grid.csv"
     df.to_csv(out, index=False)
     print(f"Saved {out}")
-    print(df.groupby(["n_signals", "n_trials"])[["ind_std", "loop_std", "loop_noise"]].mean())
+
+    summary = false_pass_rates(df)
+    out = SUMMARY / "false_pass_rates.csv"
+    summary.to_csv(out, index=False)
+    print(f"Saved {out}")
+    print(summary.round(4).to_string(index=False))
 
 if __name__ == "__main__":
     main()
