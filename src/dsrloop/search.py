@@ -9,7 +9,6 @@ class SearchLog:
     weights: list[np.ndarray]
     sharpes: list[float]
     accepted: list[bool]
-    parent: list[int]
 
 def independent_search(r: np.ndarray, n_signals: int, n_trials: int, rep: int = 0) -> SearchLog:
     """Draw independent random weight vectors."""
@@ -24,7 +23,6 @@ def independent_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, r
     weights = []
     sharpes = []
     accepted = []
-    parent = []
 
     for i in range(n_trials):
         w = rng.normal(size=n_signals)
@@ -35,9 +33,8 @@ def independent_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, r
         weights.append(w)
         sharpes.append(sr)
         accepted.append(True)
-        parent.append(-1)
 
-    return SearchLog(weights, sharpes, accepted, parent)
+    return SearchLog(weights, sharpes, accepted)
 
 def loop_search(r: np.ndarray, n_signals: int, n_trials: int, step: float, rep: int = 0) -> SearchLog:
     """Refine-the-winner loop."""
@@ -52,7 +49,6 @@ def loop_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, step: fl
     weights = []
     sharpes = []
     accepted = []
-    parent = []
 
     # First trial is random
     w = rng.normal(size=n_signals)
@@ -74,10 +70,9 @@ def loop_trials(signals: np.ndarray, r_test: np.ndarray, n_trials: int, step: fl
         sharpes.append(sr)
         improved = bool(sr > best_sr)
         accepted.append(improved)
-        parent.append(-1 if i == 0 else i - 1)
 
         if improved:
             best_sr = sr
             best_w = w.copy()
 
-    return SearchLog(weights, sharpes, accepted, parent)
+    return SearchLog(weights, sharpes, accepted)
