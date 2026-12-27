@@ -16,9 +16,9 @@ The Deflated Sharpe Ratio (Bailey & López de Prado) is designed to penalize str
   - Noise DSR (replaces the measured variance with the pure-noise variance).
 - False-pass rates are measured on pure noise (no edge) and compared with the nominal 5% implied by the 0.95 threshold. Power is measured on returns with a planted edge.
 
-## Results (Pure Noise, 1000 reps, Loop Step 0.3)
+## Results (Pure Noise, 1000 reps)
 
-False-pass rate: the share of reps where DSR > 0.95 even though no edge exists. Brackets are 95% Wilson intervals, in percent.
+False-pass rate: the share of reps where DSR > 0.95 even though no edge exists. Brackets are 95% Wilson intervals, in percent. The loop step here is 0.3.
 
 | Signals | Trials | Independent, standard DSR | Loop, standard DSR | Loop, noise DSR |
 |---------|--------|---------------------------|--------------------|-----------------|
@@ -31,10 +31,25 @@ False-pass rate: the share of reps where DSR > 0.95 even though no edge exists. 
 
 ![False-pass rate by number of trials](results/figures/false_pass_rates.png)
 
+### Step Size
+
+The table and figure above use a loop step of 0.3. This one compares steps of 0.1 / 0.3 / 1.0 in each cell. Independent search has no step, so it is left out. Intervals (at most about ±3 points) are in `results/summary/false_pass_rates.csv`.
+
+| Signals | Trials | Loop, standard DSR | Loop, noise DSR |
+|---------|--------|--------------------|-----------------|
+| 4 | 100 | 8.2% / 6.6% / 0.1% | 0.1% / 0.6% / 0.5% |
+| 4 | 500 | 9.8% / 8.1% / 0.0% | 0.3% / 0.3% / 0.3% |
+| 12 | 100 | 11.0% / 13.4% / 1.8% | 0.1% / 2.4% / 0.9% |
+| 12 | 500 | 16.7% / 27.5% / 1.7% | 0.2% / 3.7% / 1.2% |
+| 40 | 100 | 14.3% / 19.9% / 7.0% | 1.3% / 9.3% / 6.3% |
+| 40 | 500 | 26.5% / 48.6% / 22.6% | 3.7% / 32.4% / 11.5% |
+
+![False-pass rate by loop step size](results/figures/false_pass_by_step.png)
+
 ### Conclusion
-- **At a loop step of 0.3, the refine-the-winner loop breaks the standard DSR.** False passes exceed 5% in every cell and grow with both signals and trials, reaching 48.6% at 40 signals and 500 trials.
-- **These rates depend on the step size, and only 0.3 has been measured.** With a very large step the loop turns into independent search, which never passed, so the inflation must shrink at some point as the step grows. Rates at other steps are still unknown.
-- **At this step, the noise-variance correction works only for simple strategies.** It keeps the measured rate below 5% at 4 and 12 signals (at 12 signals and 500 trials the interval just reaches 5.1%), but fails at 40 signals: 9.3% at 100 trials and 32.4% at 500.
+- **The refine-the-winner loop can break the standard DSR, and how badly depends on the step size.** At steps 0.1 and 0.3, false passes exceed 5% in every cell, reaching 48.6% at step 0.3 with 40 signals and 500 trials. At step 1.0 the standard DSR stays below 5% at 4 and 12 signals, but still reaches 22.6% at 40 signals and 500 trials.
+- **At 12 and 40 signals, the middle step is the worst of the three.** The one weak case is the standard DSR at 12 signals and 100 trials, where the intervals for steps 0.1 and 0.3 overlap. A likely reason is that small steps find weaker winners, while large steps behave more like independent search. At 40 signals and 500 trials, the best Sharpe found averages 1.29 / 1.92 / 1.82 at steps 0.1 / 0.3 / 1.0.
+- **The noise-variance correction holds for simple strategies at every step tested, but not reliably at 40 signals.** At 4 and 12 signals the measured rate stays below 5%. At 40 signals it stays below 5% only at step 0.1 (1.3% and 3.7%), and reaches 32.4% at step 0.3 and 11.5% at step 1.0. In two cells just under 5% (12 signals at step 0.3 and 40 signals at step 0.1, both with 500 trials), the interval reaches 5.1%.
 - **Independent search never passed** in 1000 reps of any cell. The DSR asks the best trial to beat the *expected maximum* Sharpe by a further 1.645 standard errors, which truly independent trials do only about 0.1% of the time. The test is therefore much stricter than 5% under independent search, and the loop's inflation is larger than a comparison with 5% suggests.
 
 ## Power (Planted Edge, 1000 reps)
@@ -52,18 +67,18 @@ Same grid and loop step (0.3), but the returns carry a constant upward drift wit
 
 ![Pass rate by planted edge](results/figures/power.png)
 
-- **The noise DSR at 4 and 12 signals is the only loop verdict that keeps false passes below 5%, and it has useful power only for large edges.** At 12 signals it passes 56-57% of the time at Sharpe 2 and 99% at Sharpe 3, but only 5-7% at Sharpe 1.
+- **At this step, the noise DSR at 4 and 12 signals is the only loop verdict that keeps false passes below 5%, and it has useful power only for large edges.** At 12 signals it passes 56-57% of the time at Sharpe 2 and 99% at Sharpe 3, but only 5-7% at Sharpe 1.
 - **High pass rates at 40 signals are not evidence of skill.** At 500 trials the noise DSR passes 99.4% of the time at Sharpe 3, but it also passes 32.4% of the time on pure noise.
 - **Independent search has no power under the standard DSR.** A real edge spreads the trial Sharpes apart, which raises the measured variance and so the bar. In a separate 100-rep check (Sharpe 3, 12 signals, 500 trials), the average bar was 5.5 while the best trial averaged 3.0.
 - **The strategies can reach only part of the planted edge.** The planted Sharpe belongs to an always-long position, but these strategies switch between long and short. The best reachable Sharpe is about 0.2 / 0.6 / 1.4 with 4 signals and 0.5 / 1.7 / 2.9 with 12 or 40, so low power at Sharpe 1 is partly a limit of the strategies, not only of the DSR.
 
 ## Related Work
 - **Variance dilution.** Gençay (2026) puts the deflated bar inside an LLM strategy search and shows that mediocre near-duplicate trials can lower it, because the measured variance falls faster than the trial count raises the bar. One proposed defence is a fixed floor on the variance. The noise DSR here is a similar idea: it swaps the measured variance for a fixed pure-noise value. The setting differs, since this project applies the DSR once, after the search ends.
-- **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here, where fixing the variance but still counting trials was not enough. This project does not test that remedy.
+- **Deflate by bits.** Sobti (2026) argues that counting trials is the wrong correction for adaptive search. What matters is how much information the validation data reveals to the searcher, and the proposed remedy is a sealed holdout that returns only pass or fail. That fits the 40-signal result here at steps 0.3 and 1.0, where fixing the variance but still counting trials was not enough. This project does not test that remedy.
 
 ## Limitations
 - Only one strategy family (linear combination of lagged returns and momentum).
-- Only one simple loop (additive Gaussian noise around the current best), at one step size (0.3) and up to 500 trials.
+- Only one simple loop (additive Gaussian noise around the current best), at three step sizes (0.1, 0.3 and 1.0) and up to 500 trials. Power is measured only at step 0.3.
 - No transaction costs.
 - The planted edge is a constant drift, which these strategies can only partly capture. Other kinds of edge are not tested.
 - Sign randomization of real data is not yet implemented.
