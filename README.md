@@ -10,7 +10,7 @@ The Deflated Sharpe Ratio (Bailey & López de Prado) is designed to penalize str
 - **Signals**: lagged returns + momentum, volatility-scaled, with a strict no-lookahead constraint.
 - **Search**:
   - Independent: each trial draws a fresh random weight vector.
-  - Loop: refine-the-winner — new candidates are drawn near the current best.
+  - Loop: refine-the-winner - new candidates are drawn near the current best.
 - **Verdicts**:
   - Standard DSR (uses the measured cross-trial variance).
   - Noise DSR (replaces the measured variance with the pure-noise variance).
