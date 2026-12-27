@@ -44,6 +44,8 @@ Power of the noise DSR at a planted Sharpe of 2, with 500 trials and each cutoff
 | Signal-based | 40 | 20.5% | 14.8% | 23.0% | 27.5% |
 
 ## How to Reproduce
+Run these in order. They take about 20 minutes on 8 cores. The raw results (about 26 MB) are written to `results/raw/` and are not committed.
+
 ```bash
 uv sync
 uv run pytest
