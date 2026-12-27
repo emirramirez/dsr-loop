@@ -65,25 +65,27 @@ def false_pass_figure():
     fig.savefig(out, dpi=150)
     print(f"Saved {out}")
 
-def power_figure():
-    """Pass rate against planted Sharpe; Sharpe 0 is the false-pass rate from the pure-noise grid."""
+def load_power() -> pd.DataFrame:
+    """Power by planted Sharpe, with the pure-noise false-pass rates as Sharpe 0."""
     null = pd.read_csv("results/summary/false_pass_rates.csv").rename(columns={"false_pass_rate": "power"})
-    df = pd.concat([null.assign(planted_sharpe=0.0), pd.read_csv("results/summary/power.csv")])
-    df = df[df["step"] == STEP]
-    out = Path("results/figures/power.png")
+    return pd.concat([null.assign(planted_sharpe=0.0), pd.read_csv("results/summary/power.csv")])
+
+def power_panels(df: pd.DataFrame, row: str, panel_title: str, title: str, out: Path):
+    """Pass rate against planted Sharpe: one column per signal count, one row per value of `row`."""
     out.parent.mkdir(parents=True, exist_ok=True)
 
     signals = sorted(df["n_signals"].unique())
-    trials = sorted(df["n_trials"].unique())
+    row_values = sorted(df[row].unique())
     sharpes = sorted(df["planted_sharpe"].unique())
     reps = int(df["reps"].iloc[0])
 
-    fig, axes = plt.subplots(len(trials), len(signals), figsize=(3.4 * len(signals), 3.1 * len(trials) + 1.2),
+    height = 3.1 * len(row_values) + 1.2
+    fig, axes = plt.subplots(len(row_values), len(signals), figsize=(3.4 * len(signals), height),
                              sharex=True, sharey=True, squeeze=False)
-    for (i, n_tr), (j, n_sig) in itertools.product(enumerate(trials), enumerate(signals)):
+    for (i, value), (j, n_sig) in itertools.product(enumerate(row_values), enumerate(signals)):
         ax = axes[i, j]
         for verdict, (label, color, marker, dx) in SERIES.items():
-            sub = df[(df["n_signals"] == n_sig) & (df["n_trials"] == n_tr)
+            sub = df[(df["n_signals"] == n_sig) & (df[row] == value)
                      & (df["verdict"] == verdict)].sort_values("planted_sharpe")
             rate = sub["power"]
             yerr = [(rate - sub["ci_low"]).clip(lower=0), (sub["ci_high"] - rate).clip(lower=0)]
@@ -91,7 +93,7 @@ def power_figure():
                         markersize=6, linewidth=2, elinewidth=1.5, capsize=3, label=label)
         ax.axhline(NOMINAL, color=MUTED, linestyle=(0, (6, 4)), linewidth=1.5, zorder=1,
                    label=f"Nominal {NOMINAL:.0%}")
-        ax.set_title(f"{n_sig} signals, {n_tr} trials", fontsize=11, color=INK)
+        ax.set_title(panel_title.format(signals=n_sig, value=value), fontsize=11, color=INK)
         ax.set_xticks(sharpes, ["0\n(noise)"] + [f"{s:g}" for s in sharpes[1:]])
         style_axes(ax)
 
@@ -100,12 +102,22 @@ def power_figure():
     for ax in axes[-1]:
         ax.set_xlabel("Planted annual Sharpe", color=MUTED)
     fig.supylabel("Pass rate (DSR > 0.95)", fontsize=10, color=MUTED)
-    fig.suptitle(f"Pass rate by planted edge ({reps:,} reps, 95% Wilson intervals)", fontsize=12, color=INK)
+    fig.suptitle(f"{title} ({reps:,} reps, 95% Wilson intervals)", fontsize=12, color=INK)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, labelcolor=INK)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.tight_layout(rect=(0, 0.518 / height, 1, 1))  # keep room for the legend
     fig.savefig(out, dpi=150)
     print(f"Saved {out}")
+
+def power_figure():
+    df = load_power()
+    power_panels(df[df["step"] == STEP], "n_trials", "{signals} signals, {value} trials",
+                 "Pass rate by planted edge", Path("results/figures/power.png"))
+
+def power_step_figure():
+    df = load_power()
+    power_panels(df[df["n_trials"] == 500], "step", "{signals} signals, step {value:g}",
+                 "Pass rate by planted edge and loop step, 500 trials", Path("results/figures/power_by_step.png"))
 
 def step_figure():
     """False-pass rate against loop step size."""
@@ -154,6 +166,7 @@ def main():
     false_pass_figure()
     step_figure()
     power_figure()
+    power_step_figure()
 
 if __name__ == "__main__":
     main()

@@ -21,7 +21,7 @@ def main():
     sharpes = [1.0, 2.0, 3.0]
     signals = [4, 12, 40]
     trials = [100, 500]
-    step = 0.3
+    steps = [0.1, 0.3, 1.0]
     reps = 1000
 
     rows = []
@@ -29,7 +29,7 @@ def main():
         print("Estimating noise var...", flush=True)
         noise_var = dict(zip(signals, pool.map(estimate_noise_var, signals, chunksize=1)))
         tasks = [(s, rep, n_sig, n_tr, step, noise_var[n_sig])
-                 for s, rep, n_sig, n_tr in itertools.product(sharpes, range(reps), signals, trials)]
+                 for s, rep, n_sig, n_tr, step in itertools.product(sharpes, range(reps), signals, trials, steps)]
         for row in pool.imap(power_cell, tasks, chunksize=6):
             rows.append(row)
             if len(rows) % 1000 == 0:
