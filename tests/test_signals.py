@@ -16,10 +16,11 @@ def test_no_lookahead():
 
         signals_after = build_signals(r_corrupt, n)
 
-        # Signals through day 499 must be identical
+        # Signals through day 500 must be identical: day 500's signal may only use
+        # returns through day 499, so this also catches use of the same day's return
         np.testing.assert_array_almost_equal(
-            signals_before[:, :500],
-            signals_after[:, :500],
+            signals_before[:, :501],
+            signals_after[:, :501],
             decimal=12,
         )
 
